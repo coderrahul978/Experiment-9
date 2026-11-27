@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Experiment 9 - JWT Authentication</title>
+  <style>
+    body { font-family: Arial, sans-serif; background:#f2f4f8; display:flex; justify-content:center; padding:40px; }
+    .box { background:#fff; padding:24px; border-radius:10px; width:340px; box-shadow:0 2px 10px rgba(0,0,0,.1); }
+    input, button { width:100%; padding:10px; margin:6px 0; box-sizing:border-box; }
+    button { background:#2563eb; color:#fff; border:0; border-radius:6px; cursor:pointer; }
+    button.secondary { background:#6b7280; }
+    #msg { margin-top:10px; font-size:14px; color:#b91c1c; }
+    .hidden { display:none; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div id="authView">
+      <h3 id="title">Login</h3>
+      <input id="name" class="hidden" placeholder="Name" />
+      <input id="email" type="email" placeholder="Email" />
+      <input id="password" type="password" placeholder="Password" />
+      <button id="submitBtn">Login</button>
+      <button class="secondary" id="toggleBtn">Need an account? Register</button>
+    </div>
+
+    <div id="profileView" class="hidden">
+      <h3>Profile</h3>
+      <p id="profileInfo"></p>
+      <button id="logoutBtn">Logout</button>
+    </div>
+    <div id="msg"></div>
+  </div>
+
+<script>
+  let isLogin = true;
+  const $ = (id) => document.getElementById(id);
+
+  $("toggleBtn").onclick = () => {
+    isLogin = !isLogin;
+    $("title").textContent = isLogin ? "Login" : "Register";
+    $("submitBtn").textContent = isLogin ? "Login" : "Register";
+    $("toggleBtn").textContent = isLogin ? "Need an account? Register" : "Have an account? Login";
+    $("name").classList.toggle("hidden", isLogin);
+    $("msg").textContent = "";
+  };
+
+  $("submitBtn").onclick = async () => {
+    const body = { email: $("email").value, password: $("password").value };
+    if (!isLogin) body.name = $("name").value;
+
+    const res = await fetch(isLogin ? "/api/login" : "/api/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    $("msg").style.color = res.ok ? "green" : "#b91c1c";
+    $("msg").textContent = data.message;
+
+    if (res.ok && isLogin) loadProfile();
+    if (res.ok && !isLogin) $("toggleBtn").click();
+  };
+
+  async function loadProfile() {
+    const res = await fetch("/api/profile");
+    if (!res.ok) return;
+    const { user } = await res.json();
+    $("authView").classList.add("hidden");
+    $("profileView").classList.remove("hidden");
+    $("profileInfo").innerHTML = `<b>${user.name}</b><br>${user.email}`;
+  }
+
+  $("logoutBtn").onclick = async () => {
+    await fetch("/api/logout", { method: "POST" });
+    $("profileView").classList.add("hidden");
+    $("authView").classList.remove("hidden");
+    $("msg").style.color = "green";
+    $("msg").textContent = "Logged out";
+  };
+
+  loadProfile();
+</script>
+</body>
+</html>
